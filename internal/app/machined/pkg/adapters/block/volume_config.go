@@ -40,6 +40,7 @@ func (a volumeConfigSpec) ApplyEncryptionConfig(in config.EncryptionConfig) erro
 	out.Encryption.BlockSize = in.BlockSize()
 	out.Encryption.PerfOptions = in.Options()
 	out.Encryption.AllowDiscards = in.AllowDiscards()
+	out.Encryption.Hardware = in.Hardware()
 
 	out.Encryption.Keys = make([]block.EncryptionKey, len(in.Keys()))
 

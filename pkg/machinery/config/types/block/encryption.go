@@ -61,6 +61,29 @@ type EncryptionSpec struct {
 	//
 	//     Defaults to false.
 	EncryptionAllowDiscards *bool `yaml:"allowDiscards,omitempty"`
+	//   description: |
+	//     Use the hardware encryption of a TCG Opal 2 self-encrypting drive (SED).
+	//
+	//     With `opal`, the volume data is encrypted both by the drive (Opal locking range)
+	//     and by dm-crypt (software encryption on top of the hardware encryption).
+	//     With `opal-only`, the volume data is only encrypted by the drive, and the
+	//     `cipher`, `keySize` and `options` settings are ignored.
+	//
+	//     The key which unlocks the Opal locking range is stored in the LUKS2 keyslots, so all
+	//     key types (TPM, KMS, static, node ID) work the same way as for software encryption.
+	//
+	//     The drive-wide Opal Admin PIN is derived from the TPM, and is bound to the signed UKI PCR 11 policy,
+	//     so hardware encryption requires a TPM and a SecureBoot (UKI) boot.
+	//     The Admin PIN is only needed to format the volume; if it changes (TPM owner hierarchy cleared,
+	//     or the UKI PCR signing key rotated), the drive has to be reset with a PSID revert before re-formatting.
+	//
+	//     This setting only affects how the volume is formatted: existing volumes are opened according to their LUKS2 header.
+	//     The volume must be on a partition number 1-8 (Opal locking ranges), and the kernel must
+	//     support SED Opal (`CONFIG_BLK_SED_OPAL`).
+	//   values:
+	//     - opal
+	//     - opal-only
+	EncryptionHardware block.EncryptionHardwareType `yaml:"hardware,omitempty" json:",omitempty"`
 }
 
 func exampleEncryptionSpec() *EncryptionSpec {
@@ -231,7 +254,19 @@ func (s EncryptionSpec) Validate() ([]string, error) {
 		}
 	}
 
-	return nil, errs
+	var warnings []string
+
+	switch s.EncryptionHardware {
+	case block.EncryptionHardwareNone, block.EncryptionHardwareOpal:
+	case block.EncryptionHardwareOpalOnly:
+		if s.EncryptionCipher != "" || s.EncryptionKeySize != 0 || len(s.EncryptionPerfOptions) > 0 {
+			warnings = append(warnings, "cipher, keySize and options are ignored with opal-only hardware encryption")
+		}
+	default:
+		errs = errors.Join(errs, fmt.Errorf("unsupported hardware encryption: %s", s.EncryptionHardware))
+	}
+
+	return warnings, errs
 }
 
 // Provider implements the config.Provider interface.
@@ -262,6 +297,11 @@ func (s EncryptionSpec) Options() []string {
 // AllowDiscards implements the config.Provider interface.
 func (s EncryptionSpec) AllowDiscards() bool {
 	return pointer.SafeDeref(s.EncryptionAllowDiscards)
+}
+
+// Hardware implements the config.Provider interface.
+func (s EncryptionSpec) Hardware() block.EncryptionHardwareType {
+	return s.EncryptionHardware
 }
 
 // Keys implements the config.Provider interface.

@@ -373,6 +373,7 @@ options:
     - no_write_workqueue
 {{< /highlight >}}</details> | |
 |`allowDiscards` |bool |Allow TRIM/discard requests to be passed through to the underlying device when the encrypted volume is opened.<br>Defaults to false.  | |
+|`hardware` |EncryptionHardwareType |Use the hardware encryption of a TCG Opal 2 self-encrypting drive (SED).<br><br>With `opal`, the volume data is encrypted both by the drive (Opal locking range)<br>and by dm-crypt (software encryption on top of the hardware encryption).<br>With `opal-only`, the volume data is only encrypted by the drive, and the<br>`cipher`, `keySize` and `options` settings are ignored.<br><br>The key which unlocks the Opal locking range is stored in the LUKS2 keyslots, so all<br>key types (TPM, KMS, static, node ID) work the same way as for software encryption.<br><br>The drive-wide Opal Admin PIN is derived from the TPM, and is bound to the signed UKI PCR 11 policy,<br>so hardware encryption requires a TPM and a SecureBoot (UKI) boot.<br>The Admin PIN is only needed to format the volume; if it changes (TPM owner hierarchy cleared,<br>or the UKI PCR signing key rotated), the drive has to be reset with a PSID revert before re-formatting.<br><br>This setting only affects how the volume is formatted: existing volumes are opened according to their LUKS2 header.<br>The volume must be on a partition number 1-8 (Opal locking ranges), and the kernel must<br>support SED Opal (`CONFIG_BLK_SED_OPAL`).  |`opal`<br />`opal-only`<br /> |
 
 
 

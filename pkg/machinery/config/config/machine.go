@@ -296,6 +296,7 @@ type EncryptionConfig interface {
 	Options() []string
 	Keys() []EncryptionKey
 	AllowDiscards() bool
+	Hardware() block.EncryptionHardwareType
 }
 
 // SystemDiskEncryption accumulates settings for all system partitions encryption.

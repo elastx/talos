@@ -856,6 +856,13 @@ enum NethelpersWOLMode {
   WOL_MODE_FILTER = 128;
 }
 
+// BlockEncryptionHardwareType describes the hardware (self-encrypting drive) encryption mode.
+enum BlockEncryptionHardwareType {
+  ENCRYPTION_HARDWARE_NONE = 0;
+  ENCRYPTION_HARDWARE_OPAL = 1;
+  ENCRYPTION_HARDWARE_OPAL_ONLY = 2;
+}
+
 // BlockEncryptionKeyType describes encryption key type.
 enum BlockEncryptionKeyType {
   ENCRYPTION_KEY_STATIC = 0;

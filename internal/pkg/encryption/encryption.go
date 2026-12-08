@@ -23,6 +23,7 @@ import (
 
 	"github.com/siderolabs/talos/internal/pkg/encryption/helpers"
 	"github.com/siderolabs/talos/internal/pkg/encryption/keys"
+	"github.com/siderolabs/talos/internal/pkg/encryption/opal"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 )
 
@@ -85,9 +86,20 @@ func NewHandler(encryptionConfig block.EncryptionSpec, volumeID string, helpers 
 
 	slices.SortFunc(keyHandlers, func(a, b keys.Handler) int { return cmp.Compare(a.Slot(), b.Slot()) })
 
-	provider := luks.New(
-		cipher,
-		opts...,
+	provider := opal.NewProvider(
+		luks.New(
+			cipher,
+			opts...,
+		),
+		opal.Options{
+			Hardware:      encryptionConfig.Hardware,
+			Cipher:        encryptionConfig.Cipher,
+			KeySize:       encryptionConfig.KeySize,
+			BlockSize:     encryptionConfig.BlockSize,
+			PerfOptions:   encryptionConfig.PerfOptions,
+			AllowDiscards: encryptionConfig.AllowDiscards,
+			AdminPIN:      OpalAdminPIN(helpers.TPMLocker),
+		},
 	)
 
 	return &Handler{

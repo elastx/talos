@@ -335,6 +335,7 @@ description: Talos gRPC API reference.
     - [MachineType](#resource.config.MachineType)
   
 - [resource/definitions/enums/enums.proto](#resource/definitions/enums/enums.proto)
+    - [BlockEncryptionHardwareType](#talos.resource.definitions.enums.BlockEncryptionHardwareType)
     - [BlockEncryptionKeyType](#talos.resource.definitions.enums.BlockEncryptionKeyType)
     - [BlockEncryptionProviderType](#talos.resource.definitions.enums.BlockEncryptionProviderType)
     - [BlockFSParameterType](#talos.resource.definitions.enums.BlockFSParameterType)
@@ -5787,6 +5788,19 @@ MachineType matches machine.Type constants.
  <!-- end messages -->
 
 
+<a name="talos.resource.definitions.enums.BlockEncryptionHardwareType"></a>
+
+### BlockEncryptionHardwareType
+BlockEncryptionHardwareType describes the hardware (self-encrypting drive) encryption mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ENCRYPTION_HARDWARE_NONE | 0 |  |
+| ENCRYPTION_HARDWARE_OPAL | 1 |  |
+| ENCRYPTION_HARDWARE_OPAL_ONLY | 2 |  |
+
+
+
 <a name="talos.resource.definitions.enums.BlockEncryptionKeyType"></a>
 
 ### BlockEncryptionKeyType
@@ -7645,6 +7659,7 @@ EncryptionSpec is the spec for volume encryption.
 | block_size | [uint64](#uint64) |  |  |
 | perf_options | [string](#string) | repeated |  |
 | allow_discards | [bool](#bool) |  |  |
+| hardware | [talos.resource.definitions.enums.BlockEncryptionHardwareType](#talos.resource.definitions.enums.BlockEncryptionHardwareType) |  |  |
 
 
 
@@ -8119,6 +8134,7 @@ VolumeStatusSpec is the spec for VolumeStatus resource.
 | scrub_interval | [google.protobuf.Duration](#google.protobuf.Duration) |  | ScrubInterval is the resolved period at which the volume filesystem should be scrubbed. |
 | trim_options | [TrimOptionsSpec](#talos.resource.definitions.block.TrimOptionsSpec) |  | TrimOptions are the resolved options of the trim operation. |
 | grow | [bool](#bool) |  | Grow indicates whether the volume filesystem should be grown to fill the volume.<br><br>The filesystem is grown on mount, and whenever the volume size changes while mounted. |
+| encryption_hardware | [talos.resource.definitions.enums.BlockEncryptionHardwareType](#talos.resource.definitions.enums.BlockEncryptionHardwareType) |  | EncryptionHardware is the hardware (self-encrypting drive) encryption mode of the volume, as found in the LUKS2 header. |
 
 
 

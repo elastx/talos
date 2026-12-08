@@ -199,6 +199,7 @@ type EncryptionSpec struct {
 	BlockSize     uint64                 `yaml:"blockSize,omitempty" protobuf:"5"`
 	PerfOptions   []string               `yaml:"perfOptions,omitempty" protobuf:"6"`
 	AllowDiscards bool                   `yaml:"allowDiscards,omitempty" protobuf:"7"`
+	Hardware      EncryptionHardwareType `yaml:"hardware,omitempty" protobuf:"8"`
 }
 
 // EncryptionKey is the spec for volume encryption key.

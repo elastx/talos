@@ -139,6 +139,7 @@ message EncryptionSpec {
   uint64 block_size = 5;
   repeated string perf_options = 6;
   bool allow_discards = 7;
+  talos.resource.definitions.enums.BlockEncryptionHardwareType hardware = 8;
 }
 
 // FSScrubScheduleSpec is the spec for FSScrubSchedule resource.
@@ -471,6 +472,8 @@ message VolumeStatusSpec {
   //
   // The filesystem is grown on mount, and whenever the volume size changes while mounted.
   bool grow = 29;
+  // EncryptionHardware is the hardware (self-encrypting drive) encryption mode of the volume, as found in the LUKS2 header.
+  talos.resource.definitions.enums.BlockEncryptionHardwareType encryption_hardware = 30;
 }
 
 // VolumeTrimScheduleSpec is the spec for VolumeTrimSchedule resource.

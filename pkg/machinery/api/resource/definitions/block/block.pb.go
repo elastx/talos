@@ -869,6 +869,7 @@ type EncryptionSpec struct {
 	BlockSize     uint64                            `protobuf:"varint,5,opt,name=block_size,json=blockSize,proto3" json:"block_size,omitempty"`
 	PerfOptions   []string                          `protobuf:"bytes,6,rep,name=perf_options,json=perfOptions,proto3" json:"perf_options,omitempty"`
 	AllowDiscards bool                              `protobuf:"varint,7,opt,name=allow_discards,json=allowDiscards,proto3" json:"allow_discards,omitempty"`
+	Hardware      enums.BlockEncryptionHardwareType `protobuf:"varint,8,opt,name=hardware,proto3,enum=talos.resource.definitions.enums.BlockEncryptionHardwareType" json:"hardware,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -950,6 +951,13 @@ func (x *EncryptionSpec) GetAllowDiscards() bool {
 		return x.AllowDiscards
 	}
 	return false
+}
+
+func (x *EncryptionSpec) GetHardware() enums.BlockEncryptionHardwareType {
+	if x != nil {
+		return x.Hardware
+	}
+	return enums.BlockEncryptionHardwareType(0)
 }
 
 // FSScrubScheduleSpec is the spec for FSScrubSchedule resource.
@@ -2869,9 +2877,11 @@ type VolumeStatusSpec struct {
 	// Grow indicates whether the volume filesystem should be grown to fill the volume.
 	//
 	// The filesystem is grown on mount, and whenever the volume size changes while mounted.
-	Grow          bool `protobuf:"varint,29,opt,name=grow,proto3" json:"grow,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Grow bool `protobuf:"varint,29,opt,name=grow,proto3" json:"grow,omitempty"`
+	// EncryptionHardware is the hardware (self-encrypting drive) encryption mode of the volume, as found in the LUKS2 header.
+	EncryptionHardware enums.BlockEncryptionHardwareType `protobuf:"varint,30,opt,name=encryption_hardware,json=encryptionHardware,proto3,enum=talos.resource.definitions.enums.BlockEncryptionHardwareType" json:"encryption_hardware,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *VolumeStatusSpec) Reset() {
@@ -3105,6 +3115,13 @@ func (x *VolumeStatusSpec) GetGrow() bool {
 		return x.Grow
 	}
 	return false
+}
+
+func (x *VolumeStatusSpec) GetEncryptionHardware() enums.BlockEncryptionHardwareType {
+	if x != nil {
+		return x.EncryptionHardware
+	}
+	return enums.BlockEncryptionHardwareType(0)
 }
 
 // VolumeTrimScheduleSpec is the spec for VolumeTrimSchedule resource.
@@ -3389,7 +3406,7 @@ const file_resource_definitions_block_block_proto_rawDesc = "" +
 	"%tpm_check_secureboot_status_on_enroll\x18\x05 \x01(\bR tpmCheckSecurebootStatusOnEnroll\x12\"\n" +
 	"\rlock_to_state\x18\x06 \x01(\bR\vlockToState\x12\x19\n" +
 	"\btpmpc_rs\x18\a \x03(\x03R\atpmpcRs\x12(\n" +
-	"\x11tpm_pub_key_pc_rs\x18\b \x03(\x03R\rtpmPubKeyPcRs\"\xcc\x02\n" +
+	"\x11tpm_pub_key_pc_rs\x18\b \x03(\x03R\rtpmPubKeyPcRs\"\xa7\x03\n" +
 	"\x0eEncryptionSpec\x12Y\n" +
 	"\bprovider\x18\x01 \x01(\x0e2=.talos.resource.definitions.enums.BlockEncryptionProviderTypeR\bprovider\x12C\n" +
 	"\x04keys\x18\x02 \x03(\v2/.talos.resource.definitions.block.EncryptionKeyR\x04keys\x12\x16\n" +
@@ -3398,7 +3415,8 @@ const file_resource_definitions_block_block_proto_rawDesc = "" +
 	"\n" +
 	"block_size\x18\x05 \x01(\x04R\tblockSize\x12!\n" +
 	"\fperf_options\x18\x06 \x03(\tR\vperfOptions\x12%\n" +
-	"\x0eallow_discards\x18\a \x01(\bR\rallowDiscards\"\xde\x01\n" +
+	"\x0eallow_discards\x18\a \x01(\bR\rallowDiscards\x12Y\n" +
+	"\bhardware\x18\b \x01(\x0e2=.talos.resource.definitions.enums.BlockEncryptionHardwareTypeR\bhardware\"\xde\x01\n" +
 	"\x13FSScrubScheduleSpec\x12U\n" +
 	"\n" +
 	"filesystem\x18\x01 \x01(\x0e25.talos.resource.definitions.enums.BlockFilesystemTypeR\n" +
@@ -3573,7 +3591,7 @@ const file_resource_definitions_block_block_proto_rawDesc = "" +
 	"\bdetached\x18\x05 \x01(\bR\bdetached\x12.\n" +
 	"\x13disable_access_time\x18\x06 \x01(\bR\x11disableAccessTime\x12\x16\n" +
 	"\x06secure\x18\a \x01(\bR\x06secure\x12\x17\n" +
-	"\ano_exec\x18\b \x01(\bR\x06noExec\"\xf3\f\n" +
+	"\ano_exec\x18\b \x01(\bR\x06noExec\"\xe3\r\n" +
 	"\x10VolumeStatusSpec\x12H\n" +
 	"\x05phase\x18\x01 \x01(\x0e22.talos.resource.definitions.enums.BlockVolumePhaseR\x05phase\x12\x1a\n" +
 	"\blocation\x18\x02 \x01(\tR\blocation\x12#\n" +
@@ -3608,7 +3626,8 @@ const file_resource_definitions_block_block_proto_rawDesc = "" +
 	"\rscrub_enabled\x18\x1a \x01(\bR\fscrubEnabled\x12@\n" +
 	"\x0escrub_interval\x18\x1b \x01(\v2\x19.google.protobuf.DurationR\rscrubInterval\x12T\n" +
 	"\ftrim_options\x18\x1c \x01(\v21.talos.resource.definitions.block.TrimOptionsSpecR\vtrimOptions\x12\x12\n" +
-	"\x04grow\x18\x1d \x01(\bR\x04grow\"\xac\x02\n" +
+	"\x04grow\x18\x1d \x01(\bR\x04grow\x12n\n" +
+	"\x13encryption_hardware\x18\x1e \x01(\x0e2=.talos.resource.definitions.enums.BlockEncryptionHardwareTypeR\x12encryptionHardware\"\xac\x02\n" +
 	"\x16VolumeTrimScheduleSpec\x12U\n" +
 	"\n" +
 	"filesystem\x18\x01 \x01(\x0e25.talos.resource.definitions.enums.BlockFilesystemTypeR\n" +
@@ -3681,66 +3700,69 @@ var file_resource_definitions_block_block_proto_goTypes = []any{
 	(*v1alpha1.CheckedExpr)(nil),           // 34: google.api.expr.v1alpha1.CheckedExpr
 	(enums.BlockEncryptionKeyType)(0),      // 35: talos.resource.definitions.enums.BlockEncryptionKeyType
 	(enums.BlockEncryptionProviderType)(0), // 36: talos.resource.definitions.enums.BlockEncryptionProviderType
-	(enums.BlockFilesystemType)(0),         // 37: talos.resource.definitions.enums.BlockFilesystemType
-	(*durationpb.Duration)(nil),            // 38: google.protobuf.Duration
-	(*timestamppb.Timestamp)(nil),          // 39: google.protobuf.Timestamp
-	(enums.BlockFSParameterType)(0),        // 40: talos.resource.definitions.enums.BlockFSParameterType
-	(enums.BlockVolumeType)(0),             // 41: talos.resource.definitions.enums.BlockVolumeType
-	(enums.BlockVolumePhase)(0),            // 42: talos.resource.definitions.enums.BlockVolumePhase
+	(enums.BlockEncryptionHardwareType)(0), // 37: talos.resource.definitions.enums.BlockEncryptionHardwareType
+	(enums.BlockFilesystemType)(0),         // 38: talos.resource.definitions.enums.BlockFilesystemType
+	(*durationpb.Duration)(nil),            // 39: google.protobuf.Duration
+	(*timestamppb.Timestamp)(nil),          // 40: google.protobuf.Timestamp
+	(enums.BlockFSParameterType)(0),        // 41: talos.resource.definitions.enums.BlockFSParameterType
+	(enums.BlockVolumeType)(0),             // 42: talos.resource.definitions.enums.BlockVolumeType
+	(enums.BlockVolumePhase)(0),            // 43: talos.resource.definitions.enums.BlockVolumePhase
 }
 var file_resource_definitions_block_block_proto_depIdxs = []int32{
 	34, // 0: talos.resource.definitions.block.DiskSelector.match:type_name -> google.api.expr.v1alpha1.CheckedExpr
 	35, // 1: talos.resource.definitions.block.EncryptionKey.type:type_name -> talos.resource.definitions.enums.BlockEncryptionKeyType
 	36, // 2: talos.resource.definitions.block.EncryptionSpec.provider:type_name -> talos.resource.definitions.enums.BlockEncryptionProviderType
 	7,  // 3: talos.resource.definitions.block.EncryptionSpec.keys:type_name -> talos.resource.definitions.block.EncryptionKey
-	37, // 4: talos.resource.definitions.block.FSScrubScheduleSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
-	38, // 5: talos.resource.definitions.block.FSScrubScheduleSpec.interval:type_name -> google.protobuf.Duration
-	39, // 6: talos.resource.definitions.block.FSScrubScheduleSpec.next_scrub:type_name -> google.protobuf.Timestamp
-	38, // 7: talos.resource.definitions.block.FSScrubStatusSpec.interval:type_name -> google.protobuf.Duration
-	39, // 8: talos.resource.definitions.block.FSScrubStatusSpec.time:type_name -> google.protobuf.Timestamp
-	38, // 9: talos.resource.definitions.block.FSScrubStatusSpec.duration:type_name -> google.protobuf.Duration
-	37, // 10: talos.resource.definitions.block.FilesystemSpec.type:type_name -> talos.resource.definitions.enums.BlockFilesystemType
-	34, // 11: talos.resource.definitions.block.LocatorSpec.match:type_name -> google.api.expr.v1alpha1.CheckedExpr
-	34, // 12: talos.resource.definitions.block.LocatorSpec.disk_match:type_name -> google.api.expr.v1alpha1.CheckedExpr
-	16, // 13: talos.resource.definitions.block.MountSpec.parameters:type_name -> talos.resource.definitions.block.ParameterSpec
-	13, // 14: talos.resource.definitions.block.MountStatusSpec.spec:type_name -> talos.resource.definitions.block.MountRequestSpec
-	37, // 15: talos.resource.definitions.block.MountStatusSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
-	36, // 16: talos.resource.definitions.block.MountStatusSpec.encryption_provider:type_name -> talos.resource.definitions.enums.BlockEncryptionProviderType
-	40, // 17: talos.resource.definitions.block.ParameterSpec.type:type_name -> talos.resource.definitions.enums.BlockFSParameterType
-	5,  // 18: talos.resource.definitions.block.ProvisioningSpec.disk_selector:type_name -> talos.resource.definitions.block.DiskSelector
-	17, // 19: talos.resource.definitions.block.ProvisioningSpec.partition_spec:type_name -> talos.resource.definitions.block.PartitionSpec
-	11, // 20: talos.resource.definitions.block.ProvisioningSpec.filesystem_spec:type_name -> talos.resource.definitions.block.FilesystemSpec
-	19, // 21: talos.resource.definitions.block.SMARTStatusSpec.attributes:type_name -> talos.resource.definitions.block.SMARTAttribute
-	38, // 22: talos.resource.definitions.block.TrimOptionsSpec.chunk_delay:type_name -> google.protobuf.Duration
-	41, // 23: talos.resource.definitions.block.VolumeConfigSpec.type:type_name -> talos.resource.definitions.enums.BlockVolumeType
-	18, // 24: talos.resource.definitions.block.VolumeConfigSpec.provisioning:type_name -> talos.resource.definitions.block.ProvisioningSpec
-	12, // 25: talos.resource.definitions.block.VolumeConfigSpec.locator:type_name -> talos.resource.definitions.block.LocatorSpec
-	14, // 26: talos.resource.definitions.block.VolumeConfigSpec.mount:type_name -> talos.resource.definitions.block.MountSpec
-	8,  // 27: talos.resource.definitions.block.VolumeConfigSpec.encryption:type_name -> talos.resource.definitions.block.EncryptionSpec
-	22, // 28: talos.resource.definitions.block.VolumeConfigSpec.symlink:type_name -> talos.resource.definitions.block.SymlinkProvisioningSpec
-	38, // 29: talos.resource.definitions.block.VolumeConfigSpec.trim_interval:type_name -> google.protobuf.Duration
-	38, // 30: talos.resource.definitions.block.VolumeConfigSpec.scrub_interval:type_name -> google.protobuf.Duration
-	26, // 31: talos.resource.definitions.block.VolumeConfigSpec.trim_options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
-	42, // 32: talos.resource.definitions.block.VolumeStatusSpec.phase:type_name -> talos.resource.definitions.enums.BlockVolumePhase
-	42, // 33: talos.resource.definitions.block.VolumeStatusSpec.pre_fail_phase:type_name -> talos.resource.definitions.enums.BlockVolumePhase
-	37, // 34: talos.resource.definitions.block.VolumeStatusSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
-	36, // 35: talos.resource.definitions.block.VolumeStatusSpec.encryption_provider:type_name -> talos.resource.definitions.enums.BlockEncryptionProviderType
-	14, // 36: talos.resource.definitions.block.VolumeStatusSpec.mount_spec:type_name -> talos.resource.definitions.block.MountSpec
-	41, // 37: talos.resource.definitions.block.VolumeStatusSpec.type:type_name -> talos.resource.definitions.enums.BlockVolumeType
-	22, // 38: talos.resource.definitions.block.VolumeStatusSpec.symlink_spec:type_name -> talos.resource.definitions.block.SymlinkProvisioningSpec
-	25, // 39: talos.resource.definitions.block.VolumeStatusSpec.tpm_encryption_options:type_name -> talos.resource.definitions.block.TPMEncryptionOptionsInfo
-	38, // 40: talos.resource.definitions.block.VolumeStatusSpec.trim_interval:type_name -> google.protobuf.Duration
-	38, // 41: talos.resource.definitions.block.VolumeStatusSpec.scrub_interval:type_name -> google.protobuf.Duration
-	26, // 42: talos.resource.definitions.block.VolumeStatusSpec.trim_options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
-	37, // 43: talos.resource.definitions.block.VolumeTrimScheduleSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
-	38, // 44: talos.resource.definitions.block.VolumeTrimScheduleSpec.interval:type_name -> google.protobuf.Duration
-	39, // 45: talos.resource.definitions.block.VolumeTrimScheduleSpec.next_trim:type_name -> google.protobuf.Timestamp
-	26, // 46: talos.resource.definitions.block.VolumeTrimScheduleSpec.options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
-	47, // [47:47] is the sub-list for method output_type
-	47, // [47:47] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	37, // 4: talos.resource.definitions.block.EncryptionSpec.hardware:type_name -> talos.resource.definitions.enums.BlockEncryptionHardwareType
+	38, // 5: talos.resource.definitions.block.FSScrubScheduleSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
+	39, // 6: talos.resource.definitions.block.FSScrubScheduleSpec.interval:type_name -> google.protobuf.Duration
+	40, // 7: talos.resource.definitions.block.FSScrubScheduleSpec.next_scrub:type_name -> google.protobuf.Timestamp
+	39, // 8: talos.resource.definitions.block.FSScrubStatusSpec.interval:type_name -> google.protobuf.Duration
+	40, // 9: talos.resource.definitions.block.FSScrubStatusSpec.time:type_name -> google.protobuf.Timestamp
+	39, // 10: talos.resource.definitions.block.FSScrubStatusSpec.duration:type_name -> google.protobuf.Duration
+	38, // 11: talos.resource.definitions.block.FilesystemSpec.type:type_name -> talos.resource.definitions.enums.BlockFilesystemType
+	34, // 12: talos.resource.definitions.block.LocatorSpec.match:type_name -> google.api.expr.v1alpha1.CheckedExpr
+	34, // 13: talos.resource.definitions.block.LocatorSpec.disk_match:type_name -> google.api.expr.v1alpha1.CheckedExpr
+	16, // 14: talos.resource.definitions.block.MountSpec.parameters:type_name -> talos.resource.definitions.block.ParameterSpec
+	13, // 15: talos.resource.definitions.block.MountStatusSpec.spec:type_name -> talos.resource.definitions.block.MountRequestSpec
+	38, // 16: talos.resource.definitions.block.MountStatusSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
+	36, // 17: talos.resource.definitions.block.MountStatusSpec.encryption_provider:type_name -> talos.resource.definitions.enums.BlockEncryptionProviderType
+	41, // 18: talos.resource.definitions.block.ParameterSpec.type:type_name -> talos.resource.definitions.enums.BlockFSParameterType
+	5,  // 19: talos.resource.definitions.block.ProvisioningSpec.disk_selector:type_name -> talos.resource.definitions.block.DiskSelector
+	17, // 20: talos.resource.definitions.block.ProvisioningSpec.partition_spec:type_name -> talos.resource.definitions.block.PartitionSpec
+	11, // 21: talos.resource.definitions.block.ProvisioningSpec.filesystem_spec:type_name -> talos.resource.definitions.block.FilesystemSpec
+	19, // 22: talos.resource.definitions.block.SMARTStatusSpec.attributes:type_name -> talos.resource.definitions.block.SMARTAttribute
+	39, // 23: talos.resource.definitions.block.TrimOptionsSpec.chunk_delay:type_name -> google.protobuf.Duration
+	42, // 24: talos.resource.definitions.block.VolumeConfigSpec.type:type_name -> talos.resource.definitions.enums.BlockVolumeType
+	18, // 25: talos.resource.definitions.block.VolumeConfigSpec.provisioning:type_name -> talos.resource.definitions.block.ProvisioningSpec
+	12, // 26: talos.resource.definitions.block.VolumeConfigSpec.locator:type_name -> talos.resource.definitions.block.LocatorSpec
+	14, // 27: talos.resource.definitions.block.VolumeConfigSpec.mount:type_name -> talos.resource.definitions.block.MountSpec
+	8,  // 28: talos.resource.definitions.block.VolumeConfigSpec.encryption:type_name -> talos.resource.definitions.block.EncryptionSpec
+	22, // 29: talos.resource.definitions.block.VolumeConfigSpec.symlink:type_name -> talos.resource.definitions.block.SymlinkProvisioningSpec
+	39, // 30: talos.resource.definitions.block.VolumeConfigSpec.trim_interval:type_name -> google.protobuf.Duration
+	39, // 31: talos.resource.definitions.block.VolumeConfigSpec.scrub_interval:type_name -> google.protobuf.Duration
+	26, // 32: talos.resource.definitions.block.VolumeConfigSpec.trim_options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
+	43, // 33: talos.resource.definitions.block.VolumeStatusSpec.phase:type_name -> talos.resource.definitions.enums.BlockVolumePhase
+	43, // 34: talos.resource.definitions.block.VolumeStatusSpec.pre_fail_phase:type_name -> talos.resource.definitions.enums.BlockVolumePhase
+	38, // 35: talos.resource.definitions.block.VolumeStatusSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
+	36, // 36: talos.resource.definitions.block.VolumeStatusSpec.encryption_provider:type_name -> talos.resource.definitions.enums.BlockEncryptionProviderType
+	14, // 37: talos.resource.definitions.block.VolumeStatusSpec.mount_spec:type_name -> talos.resource.definitions.block.MountSpec
+	42, // 38: talos.resource.definitions.block.VolumeStatusSpec.type:type_name -> talos.resource.definitions.enums.BlockVolumeType
+	22, // 39: talos.resource.definitions.block.VolumeStatusSpec.symlink_spec:type_name -> talos.resource.definitions.block.SymlinkProvisioningSpec
+	25, // 40: talos.resource.definitions.block.VolumeStatusSpec.tpm_encryption_options:type_name -> talos.resource.definitions.block.TPMEncryptionOptionsInfo
+	39, // 41: talos.resource.definitions.block.VolumeStatusSpec.trim_interval:type_name -> google.protobuf.Duration
+	39, // 42: talos.resource.definitions.block.VolumeStatusSpec.scrub_interval:type_name -> google.protobuf.Duration
+	26, // 43: talos.resource.definitions.block.VolumeStatusSpec.trim_options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
+	37, // 44: talos.resource.definitions.block.VolumeStatusSpec.encryption_hardware:type_name -> talos.resource.definitions.enums.BlockEncryptionHardwareType
+	38, // 45: talos.resource.definitions.block.VolumeTrimScheduleSpec.filesystem:type_name -> talos.resource.definitions.enums.BlockFilesystemType
+	39, // 46: talos.resource.definitions.block.VolumeTrimScheduleSpec.interval:type_name -> google.protobuf.Duration
+	40, // 47: talos.resource.definitions.block.VolumeTrimScheduleSpec.next_trim:type_name -> google.protobuf.Timestamp
+	26, // 48: talos.resource.definitions.block.VolumeTrimScheduleSpec.options:type_name -> talos.resource.definitions.block.TrimOptionsSpec
+	49, // [49:49] is the sub-list for method output_type
+	49, // [49:49] is the sub-list for method input_type
+	49, // [49:49] is the sub-list for extension type_name
+	49, // [49:49] is the sub-list for extension extendee
+	0,  // [0:49] is the sub-list for field type_name
 }
 
 func init() { file_resource_definitions_block_block_proto_init() }

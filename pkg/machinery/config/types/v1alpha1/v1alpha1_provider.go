@@ -1558,6 +1558,12 @@ func (e *EncryptionConfig) AllowDiscards() bool {
 	return false
 }
 
+// Hardware implements the config.Provider interface.
+func (e *EncryptionConfig) Hardware() block.EncryptionHardwareType {
+	// not supported in v1alpha1
+	return block.EncryptionHardwareNone
+}
+
 // Keys implements the config.Provider interface.
 func (e *EncryptionConfig) Keys() []config.EncryptionKey {
 	return xslices.Map(e.EncryptionKeys, func(k *EncryptionKey) config.EncryptionKey { return k })

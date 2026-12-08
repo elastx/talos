@@ -1335,6 +1335,34 @@ Avoid selectors that set the same setting of a link to different values.
 >>>>>>> c42e95573 (feat: add link selector to EthernetConfig)
 """
 
+    [notes.encryption_hardware_opal]
+        title = "Opal Self-Encrypting Drives"
+        description = """\
+Volume encryption supports the hardware encryption of TCG Opal 2 self-encrypting drives (SED) via the new `hardware` field:
+
+```yaml
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+encryption:
+  provider: luks2
+  hardware: opal-only # or `opal` for dm-crypt on top of the Opal hardware encryption
+  keys:
+    - slot: 0
+      tpm: {}
+```
+
+The Opal locking range key is stored in the LUKS2 keyslots, so all key types (TPM, KMS, static, node ID) work the same way as with software encryption.
+
+The drive-wide Opal Admin PIN is derived from the TPM, and is bound to the signed UKI PCR 11 policy, so it is never stored, and it is
+only available while the volumes are being provisioned on a SecureBoot (UKI) boot.
+The Admin PIN changes if the TPM owner hierarchy is cleared, or the UKI PCR signing key changes; in that case already formatted volumes still
+unlock with their LUKS2 keys, but re-formatting them requires a PSID revert of the drive.
+
+The setting only affects formatting: volumes are opened according to their LUKS2 header.
+Hardware encryption requires a kernel built with `CONFIG_BLK_SED_OPAL`, and is limited to the Opal locking ranges 1-8 (partition numbers 1-8).
+"""
+
 [make_deps]
 
     [make_deps.tools]

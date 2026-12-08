@@ -17,6 +17,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/siderolabs/talos/internal/pkg/encryption"
+	"github.com/siderolabs/talos/internal/pkg/encryption/opal"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 )
 
@@ -28,6 +29,7 @@ func HandleEncryption(ctx context.Context, logger *zap.Logger, volumeContext Man
 		volumeContext.Status.Phase = block.VolumePhasePrepared
 		volumeContext.Status.MountLocation = volumeContext.Status.Location
 		volumeContext.Status.EncryptionProvider = block.EncryptionProviderNone
+		volumeContext.Status.EncryptionHardware = block.EncryptionHardwareNone
 		volumeContext.Status.EncryptionFailedSyncs = nil
 		volumeContext.Status.ConfiguredEncryptionKeys = nil
 
@@ -112,6 +114,14 @@ func HandleEncryptionWithHandler(ctx context.Context, logger *zap.Logger, volume
 	volumeContext.Status.MountLocation = resolvedPath
 	volumeContext.Status.EncryptionProvider = volumeContext.Cfg.TypedSpec().Encryption.Provider
 	volumeContext.Status.EncryptionFailedSyncs = failedSyncs
+
+	// report the hardware encryption as found on the disk, as the configuration only affects formatting
+	hardware, err := opal.HardwareType(volumeContext.Status.Location)
+	if err != nil {
+		logger.Warn("failed to detect hardware encryption type", zap.Error(err))
+	}
+
+	volumeContext.Status.EncryptionHardware = hardware
 
 	volumeContext.Status.ConfiguredEncryptionKeys = nil
 	volumeContext.Status.EncryptionSlot = &usedSlot

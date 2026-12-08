@@ -61,6 +61,7 @@ func assertEqualEncryptionConfigs(t *testing.T, a, b config.EncryptionConfig) {
 	assert.Equal(t, a.KeySize(), b.KeySize())
 	assert.Equal(t, a.BlockSize(), b.BlockSize())
 	assert.ElementsMatch(t, a.Options(), b.Options())
+	assert.Equal(t, a.Hardware(), b.Hardware())
 
 	require.Equal(t, len(a.Keys()), len(b.Keys()))
 
@@ -106,4 +107,29 @@ func TestUnmarshalEncryptionMeta(t *testing.T) {
 	require.NoError(t, err)
 
 	assertEqualEncryptionConfigs(t, cfg, modernEncryptionConfig())
+}
+
+func TestEncryptionMetaHardwareRoundtrip(t *testing.T) {
+	t.Parallel()
+
+	cfg := &blockcfg.EncryptionSpec{
+		EncryptionProvider: blockres.EncryptionProviderLUKS2,
+		EncryptionHardware: blockres.EncryptionHardwareOpalOnly,
+		EncryptionKeys: []blockcfg.EncryptionKey{
+			{
+				KeySlot: 0,
+				KeyTPM:  &blockcfg.EncryptionKeyTPM{},
+			},
+		},
+	}
+
+	data, err := volumes.MarshalEncryptionMeta(cfg)
+	require.NoError(t, err)
+
+	assert.Contains(t, string(data), `"EncryptionHardware":"opal-only"`)
+
+	unmarshaled, err := volumes.UnmarshalEncryptionMeta(data)
+	require.NoError(t, err)
+
+	assertEqualEncryptionConfigs(t, unmarshaled, cfg)
 }

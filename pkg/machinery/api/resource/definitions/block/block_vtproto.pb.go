@@ -822,6 +822,11 @@ func (m *EncryptionSpec) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.Hardware != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.Hardware))
+		i--
+		dAtA[i] = 0x40
+	}
 	if m.AllowDiscards {
 		i--
 		if m.AllowDiscards {
@@ -2654,6 +2659,13 @@ func (m *VolumeStatusSpec) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.EncryptionHardware != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.EncryptionHardware))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xf0
+	}
 	if m.Grow {
 		i--
 		if m.Grow {
@@ -3424,6 +3436,9 @@ func (m *EncryptionSpec) SizeVT() (n int) {
 	}
 	if m.AllowDiscards {
 		n += 2
+	}
+	if m.Hardware != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.Hardware))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -4219,6 +4234,9 @@ func (m *VolumeStatusSpec) SizeVT() (n int) {
 	}
 	if m.Grow {
 		n += 3
+	}
+	if m.EncryptionHardware != 0 {
+		n += 2 + protohelpers.SizeOfVarint(uint64(m.EncryptionHardware))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -6733,6 +6751,25 @@ func (m *EncryptionSpec) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.AllowDiscards = bool(v != 0)
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Hardware", wireType)
+			}
+			m.Hardware = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Hardware |= enums.BlockEncryptionHardwareType(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
@@ -12045,6 +12082,25 @@ func (m *VolumeStatusSpec) UnmarshalVT(dAtA []byte) error {
 				}
 			}
 			m.Grow = bool(v != 0)
+		case 30:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EncryptionHardware", wireType)
+			}
+			m.EncryptionHardware = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EncryptionHardware |= enums.BlockEncryptionHardwareType(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])
