@@ -52,7 +52,7 @@ func CloseWithHandler(ctx context.Context, logger *zap.Logger, volumeContext Man
 	ctx, cancel := context.WithTimeout(ctx, encryptionTimeout)
 	defer cancel()
 
-	mappedName := handler.Name() + "-" + volumeContext.Cfg.Metadata().ID()
+	mappedName := encryptedMappedName(handler, volumeContext)
 
 	// device-mapper devices stacked on the decrypted device hold it open, so they have to go first:
 	// these are the partition maps of the volume (the partitions of a device-mapper disk are device-mapper

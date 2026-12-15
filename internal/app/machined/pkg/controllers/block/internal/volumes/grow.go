@@ -14,6 +14,7 @@ import (
 	"github.com/siderolabs/go-blockdevice/v2/partitioning/gpt"
 	"go.uber.org/zap"
 
+	"github.com/siderolabs/talos/internal/pkg/encryption"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 )
 
@@ -38,21 +39,60 @@ func Grow(ctx context.Context, logger *zap.Logger, volumeContext ManagerContext)
 // The new size of the volume is propagated to the volume status, and the filesystem
 // is grown by the mount controller.
 //
-// Live growth is only supported for unencrypted volumes on top of raw disks.
+// Live growth is supported for volumes on top of raw disks. For encrypted volumes,
+// the opened encrypted device is resized as well after the underlying device has grown.
 func GrowLive(ctx context.Context, logger *zap.Logger, volumeContext ManagerContext) error {
 	if !volumeContext.Cfg.TypedSpec().Provisioning.PartitionSpec.Grow {
 		return nil
 	}
 
-	if volumeContext.Cfg.TypedSpec().Encryption.Provider != block.EncryptionProviderNone {
-		return nil
-	}
+	prevSize := volumeContext.Status.Size
 
 	switch volumeContext.Cfg.TypedSpec().Type { //nolint:exhaustive
 	case block.VolumeTypeDisk:
 		growLiveDisk(logger, volumeContext)
 	case block.VolumeTypePartition:
-		return growLivePartition(ctx, logger, volumeContext)
+		if err := growLivePartition(ctx, logger, volumeContext); err != nil {
+			return err
+		}
+	default:
+		return nil
+	}
+
+	if volumeContext.Status.Size == prevSize {
+		return nil
+	}
+
+	return growLiveEncryption(ctx, logger, volumeContext)
+}
+
+// growLiveEncryption resizes the opened encrypted device to fill the grown underlying device.
+//
+// If the resize fails (e.g. the key can't be retrieved at runtime, as with TPM-sealed keys once the PCR is locked),
+// the encrypted device picks up the new size the next time it is opened, as LUKS2 segments are sized dynamically.
+func growLiveEncryption(ctx context.Context, logger *zap.Logger, volumeContext ManagerContext) error {
+	switch volumeContext.Cfg.TypedSpec().Encryption.Provider {
+	case block.EncryptionProviderNone:
+		return nil
+	case block.EncryptionProviderLUKS2:
+		handler, err := encryption.NewHandler(volumeContext.Cfg.TypedSpec().Encryption, volumeContext.Cfg.Metadata().ID(), volumeContext.EncryptionHelpers)
+		if err != nil {
+			return fmt.Errorf("failed to create encryption handler: %w", err)
+		}
+
+		return GrowLiveEncryptionWithHandler(ctx, logger, volumeContext, handler)
+	default:
+		return fmt.Errorf("provider %s not implemented yet", volumeContext.Cfg.TypedSpec().Encryption.Provider)
+	}
+}
+
+// GrowLiveEncryptionWithHandler resizes the opened encrypted device to fill the grown underlying device.
+func GrowLiveEncryptionWithHandler(ctx context.Context, logger *zap.Logger, volumeContext ManagerContext, handler *encryption.Handler) error {
+	ctx, cancel := context.WithTimeout(ctx, encryptionTimeout)
+	defer cancel()
+
+	if err := handler.Resize(ctx, logger, volumeContext.Status.Location, encryptedMappedName(handler, volumeContext)); err != nil {
+		return fmt.Errorf("error resizing encrypted volume, the new size will be picked up on the next boot: %w", err)
 	}
 
 	return nil

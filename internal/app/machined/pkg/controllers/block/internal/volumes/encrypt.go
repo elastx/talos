@@ -96,7 +96,7 @@ func HandleEncryptionWithHandler(ctx context.Context, logger *zap.Logger, volume
 
 	logger.Info("opening encrypted volume")
 
-	mappedName := handler.Name() + "-" + volumeContext.Cfg.Metadata().ID()
+	mappedName := encryptedMappedName(handler, volumeContext)
 
 	mappedPath, usedSlot, failedSyncs, err := handler.Open(ctx, logger, volumeContext.Status.Location, mappedName)
 	if err != nil {
@@ -138,4 +138,9 @@ func HandleEncryptionWithHandler(ctx context.Context, logger *zap.Logger, volume
 	slices.Sort(volumeContext.Status.ConfiguredEncryptionKeys)
 
 	return nil
+}
+
+// encryptedMappedName returns the device-mapper name of the opened encrypted volume.
+func encryptedMappedName(handler *encryption.Handler, volumeContext ManagerContext) string {
+	return handler.Name() + "-" + volumeContext.Cfg.Metadata().ID()
 }

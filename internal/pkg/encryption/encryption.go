@@ -156,6 +156,49 @@ func (h *Handler) Open(ctx context.Context, logger *zap.Logger, devicePath, mapp
 	return path, usedKey.Slot, failedSyncs, nil
 }
 
+// resizer is implemented by the encryption providers which can resize an opened encrypted device.
+type resizer interface {
+	Resize(ctx context.Context, devname string, key *encryption.Key) error
+}
+
+// Resize resizes the opened encrypted device to fill the underlying device.
+//
+// The underlying device should have been grown already. Resizing requires the volume key,
+// so the key handlers are tried one by one until one of them provides a valid key.
+// Key handlers which only work at boot (e.g. TPM after the PCR is locked) will fail at runtime.
+func (h *Handler) Resize(ctx context.Context, logger *zap.Logger, devicePath, mappedName string) error {
+	r, ok := h.encryptionProvider.(resizer)
+	if !ok {
+		return fmt.Errorf("encryption provider %T doesn't support resizing", h.encryptionProvider)
+	}
+
+	handler, _, _, err := h.tryHandlers(ctx, logger, func(ctx context.Context, handler keys.Handler) (*encryption.Key, token.Token, error) {
+		slotToken, err := h.readToken(ctx, devicePath, handler.Slot())
+		if err != nil {
+			return nil, nil, err
+		}
+
+		slotKey, err := handler.GetKey(ctx, slotToken)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		// try to resize with the key, if it fails, tryHandlers will try the next handler
+		if err = r.Resize(ctx, mappedName, slotKey); err != nil {
+			return nil, nil, err
+		}
+
+		return slotKey, slotToken, nil
+	})
+	if err != nil {
+		return err
+	}
+
+	logger.Info("resized encrypted device", zap.String("name", mappedName), zap.Int("slot", handler.Slot()), zap.String("type", fmt.Sprintf("%T", handler)))
+
+	return nil
+}
+
 // Close encrypted partition.
 func (h *Handler) Close(ctx context.Context, encryptedPath string) error {
 	if err := h.encryptionProvider.Close(ctx, encryptedPath); err != nil {
