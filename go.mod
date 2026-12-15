@@ -15,6 +15,9 @@ replace (
 	// replace to disable assembly implementation (see https://github.com/beevik/nts/issues/1#issuecomment-4879122150)
 	github.com/secure-io/siv-go => github.com/smira/siv-go v0.0.0-20260706144621-2093d2730928
 
+	// local development checkout of bcache probing support: replace with a real fork/commit before merging
+	github.com/siderolabs/go-blockdevice/v2 => ../go-blockdevice
+
 	// Use nested module.
 	github.com/siderolabs/talos/pkg/machinery => ./pkg/machinery
 

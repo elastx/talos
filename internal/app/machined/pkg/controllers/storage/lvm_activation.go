@@ -11,7 +11,6 @@ import (
 
 	"github.com/cosi-project/runtime/pkg/controller"
 	"github.com/cosi-project/runtime/pkg/safe"
-	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/hashicorp/go-multierror"
 	"github.com/siderolabs/gen/optional"
 	"go.uber.org/zap"
@@ -77,45 +76,6 @@ func (ctrl *LVMActivationController) Outputs() []controller.Output {
 	return nil
 }
 
-// preconditions wait for udevd and META.
-func (ctrl *LVMActivationController) preconditions(ctx context.Context, r controller.Reader, logger *zap.Logger) (bool, error) {
-	udevdService, err := safe.ReaderGetByID[*v1alpha1.Service](ctx, r, "udevd")
-	if err != nil && !state.IsNotFoundError(err) {
-		return false, fmt.Errorf("failed to get udevd service: %w", err)
-	}
-
-	if udevdService == nil {
-		logger.Debug("udevd service not registered yet")
-
-		return false, nil
-	}
-
-	if !udevdService.TypedSpec().Running || !udevdService.TypedSpec().Healthy {
-		logger.Debug("waiting for udevd service to be running and healthy")
-
-		return false, nil
-	}
-
-	meta, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, r, constants.MetaPartitionLabel)
-	if err != nil && !state.IsNotFoundError(err) {
-		return false, fmt.Errorf("failed to get meta partition info: %w", err)
-	}
-
-	if meta == nil {
-		logger.Debug("meta partition not registered yet")
-
-		return false, nil
-	}
-
-	if meta.TypedSpec().Phase != block.VolumePhaseReady {
-		logger.Debug("meta partition not ready yet")
-
-		return false, nil
-	}
-
-	return true, nil
-}
-
 // Run implements controller.Controller interface.
 //
 //nolint:gocyclo,cyclop
@@ -140,7 +100,7 @@ func (ctrl *LVMActivationController) Run(ctx context.Context, r controller.Runti
 		case <-r.EventCh():
 		}
 
-		ok, err := ctrl.preconditions(ctx, r, logger)
+		ok, err := bootPreconditions(ctx, r, logger)
 		if err != nil {
 			return err
 		}

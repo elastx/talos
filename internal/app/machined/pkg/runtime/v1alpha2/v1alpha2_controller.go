@@ -45,6 +45,7 @@ import (
 	runtimelogging "github.com/siderolabs/talos/internal/app/machined/pkg/runtime/logging"
 	"github.com/siderolabs/talos/internal/app/machined/pkg/runtime/v1alpha2/internal/extconfigroot"
 	"github.com/siderolabs/talos/internal/app/machined/pkg/system"
+	"github.com/siderolabs/talos/internal/pkg/bcache"
 	"github.com/siderolabs/talos/internal/pkg/ctrltrace"
 	"github.com/siderolabs/talos/internal/pkg/libvirt"
 	"github.com/siderolabs/talos/internal/pkg/lvm"
@@ -180,6 +181,8 @@ func (ctrl *Controller) Run(ctx context.Context, drainer *runtime.Drainer) error
 		return fmt.Errorf("failed to initialize MD: %w", err)
 	}
 
+	bcacheRegisterer := bcache.New()
+
 	virtClient := libvirt.New()
 
 	for _, c := range []controller.Controller{
@@ -217,6 +220,10 @@ func (ctrl *Controller) Run(ctx context.Context, drainer *runtime.Drainer) error
 		&storage.LVMActivationController{
 			V1Alpha1Mode: ctrl.v1alpha1Runtime.State().Platform().Mode(),
 			LVM:          lvmProvisioner,
+		},
+		&storage.BcacheRegisterController{
+			V1Alpha1Mode: ctrl.v1alpha1Runtime.State().Platform().Mode(),
+			Bcache:       bcacheRegisterer,
 		},
 		&storage.LVMLogicalVolumeReconcileController{
 			V1Alpha1Mode: ctrl.v1alpha1Runtime.State().Platform().Mode(),
